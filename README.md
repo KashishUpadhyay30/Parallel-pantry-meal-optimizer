@@ -1,5 +1,10 @@
 # High-Performance Parallel Multi-Objective Optimization for Real-Time Pantry-Aware Meal Planning
 
+## Cloud demo (Render)
+The Dockerfile builds React and both native C++ engines, then serves the React dashboard and FastAPI under a single origin (`/api`). Deploy as a Docker web service with repository root as context and `/api/health` as the health check. No API key is required.
+The public demo uses a shared sample SQLite pantry (temporary, not for personal data), at most two OpenMP threads, at most 100 individuals and 100 generations, and one concurrent optimization. The HPC charts show the repository’s saved benchmark dataset, not a cloud performance benchmark. Nutrition, cost and ingredient availability are illustrative; check ingredients and dietary suitability independently. The public demo does not silently substitute the browser simulation for a failed native optimization.
+
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![C++](https://img.shields.io/badge/C++-17%20%2F%2020-blue.svg)](https://isocpp.org/)
 [![OpenMP](https://img.shields.io/badge/Parallel-OpenMP%205.0-red.svg)](https://www.openmp.org/)

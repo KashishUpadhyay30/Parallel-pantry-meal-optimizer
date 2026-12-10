@@ -10,11 +10,14 @@ import json
 import random
 import tempfile
 import subprocess
+from threading import Lock
+
+_OPT_LOCK = Lock()
 from .database import get_db_connection
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN_SEQ = os.path.join(BASE_DIR, "bin", "sequential_ga.exe")
-BIN_PAR = os.path.join(BASE_DIR, "bin", "parallel_ga.exe")
+BIN_SEQ = os.path.join(BASE_DIR, "bin", "sequential_ga.exe" if os.name == "nt" else "sequential_ga")
+BIN_PAR = os.path.join(BASE_DIR, "bin", "parallel_ga.exe" if os.name == "nt" else "parallel_ga")
 PROCESSED_DIR = os.path.join(BASE_DIR, "data", "processed")
 VOCAB_PATH = os.path.join(PROCESSED_DIR, "ingredient_vocabulary.json")
 
@@ -313,6 +316,19 @@ def export_filtered_recipes_to_dat(temp_recipe_dat, filtered_recipes_list):
 
 
 def run_optimization(req):
+    if os.getenv("PANTRY_PUBLIC_DEMO") == "1":
+        if not _OPT_LOCK.acquire(blocking=False):
+            raise RuntimeError("Optimizer busy; try again.")
+        try:
+            # Keep the free instance responsive; no unbounded native requests.
+            req = req.model_copy(update={"num_threads": min(req.num_threads, 2), "population_size": min(req.population_size, 100), "generations": min(req.generations, 100)})
+            return _run_optimization(req)
+        finally:
+            _OPT_LOCK.release()
+    return _run_optimization(req)
+
+
+def _run_optimization(req):
     vocab = load_vocabulary()
     recipes_by_id = load_processed_recipes(req.dataset_tier)
 
@@ -351,6 +367,8 @@ def run_optimization(req):
                 for r in compliant_recipes:
                     recipes_by_id[r["recipe_id"]] = r
 
+            if len({r.get("category_id", 1) for r in compliant_recipes}) < 4:
+                raise ValueError("No complete four-meal plan matches the selected dietary tags.")
             with tempfile.NamedTemporaryFile(suffix=".dat", delete=False) as tf_rec:
                 temp_filtered_recipe_dat = tf_rec.name
             
@@ -400,7 +418,7 @@ def run_optimization(req):
             ]
 
         # 4. Execute C++ Engine
-        res = subprocess.run(cmd, capture_output=True, text=True, cwd=BASE_DIR)
+        res = subprocess.run(cmd, capture_output=True, text=True, cwd=BASE_DIR, timeout=30 if os.getenv("PANTRY_PUBLIC_DEMO") == "1" else 120)
         if res.returncode != 0:
             raise RuntimeError(f"C++ Optimizer failed: {res.stderr}")
 
@@ -424,6 +442,7 @@ def run_optimization(req):
             })
 
             used_from_pantry = []
+            missing_ingredients = []
             optional_suggestions = []
             meal_inr_cost = 0.0
 
@@ -432,16 +451,14 @@ def run_optimization(req):
                 avail = pantry_stock.get(ing_name_norm, 0.0)
                 unit_cost = pantry_unit_costs.get(ing_name_norm, 0.10)
                 
-                qty_used = min(avail, ing["quantity"]) if avail > 0 else ing["quantity"]
-                meal_inr_cost += qty_used * unit_cost
-
-                if avail > 0:
+                required = ing["quantity"]
+                qty_used = min(max(avail, 0.0), required)
+                meal_inr_cost += required * unit_cost
+                pantry_stock[ing_name_norm] = max(0.0, avail - qty_used)
+                if qty_used > 0:
                     used_from_pantry.append(f"{ing['name']} ({qty_used:.0f} {ing['unit']})")
-                else:
-                    optional_suggestions.append(f"Optional Chef Garnish: {ing['name']} ({ing['quantity']} {ing['unit']})")
-
-            if meal_inr_cost <= 0:
-                meal_inr_cost = round(r_meta.get("calories", 400) * 0.12, 1)
+                if required > qty_used:
+                    missing_ingredients.append(f"{ing['name']} ({required - qty_used:.0f} {ing['unit']})")
 
             prep_time = r_meta.get("preparation_time_min", 15)
             cook_time = max(5, int(prep_time * 0.8))
@@ -466,8 +483,8 @@ def run_optimization(req):
                 "estimated_cost_usd": round(meal_inr_cost, 1),
                 "estimated_cost_inr": round(meal_inr_cost, 1),
                 "dietary_tags": r_meta.get("dietary_tags", []),
-                "ingredients_used_from_pantry": used_from_pantry if used_from_pantry else [f"{ing['name']} ({ing['quantity']} {ing['unit']})" for ing in r_meta.get("ingredients", [])],
-                "missing_ingredients_to_buy": [],
+                "ingredients_used_from_pantry": used_from_pantry,
+                "missing_ingredients_to_buy": missing_ingredients,
                 "optional_suggestions": optional_suggestions,
                 "instructions": instructions,
                 "chef_tips": chef_tip,
@@ -484,29 +501,31 @@ def run_optimization(req):
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             run_data.get("algorithm", "Sequential GA"),
-            req.num_threads if req.algorithm.lower() == "parallel" else 1,
+            run_data.get("num_threads", req.num_threads) if req.algorithm.lower() == "parallel" else 1,
             run_data["execution_time_ms"],
             run_data["best_fitness"],
             scores["total_calories"],
             scores["total_protein"],
             scores["total_carbs"],
             scores["total_fat"],
-            0.0,
+            scores.get("out_of_pocket_cost", 0.0),
             scores.get("expiring_items_rescued", 0),
             json.dumps(selected_ids)
         ))
+        if os.getenv("PANTRY_PUBLIC_DEMO") == "1":
+            cursor.execute("DELETE FROM optimization_history WHERE id NOT IN (SELECT id FROM optimization_history ORDER BY id DESC LIMIT 100)")
         conn.commit()
         conn.close()
 
         return {
             "algorithm": run_data.get("algorithm", "Sequential GA"),
-            "num_threads": req.num_threads if req.algorithm.lower() == "parallel" else 1,
+            "num_threads": run_data.get("num_threads", req.num_threads) if req.algorithm.lower() == "parallel" else 1,
             "execution_time_ms": run_data["execution_time_ms"],
             "best_fitness": run_data["best_fitness"],
             "nutrition_satisfaction_percent": round(scores["f_nutr"] * 100.0, 1),
             "expiry_utilization_percent": round(scores["f_expiry"] * 100.0, 1),
-            "out_of_pocket_cost_usd": 0.0,
-            "out_of_pocket_cost_inr": 0.0,
+            "out_of_pocket_cost_usd": scores.get("out_of_pocket_cost", 0.0),
+            "out_of_pocket_cost_inr": None,
             "expiring_items_rescued_count": scores.get("expiring_items_rescued", 0),
             "macro_totals": {
                 "calories": round(scores["total_calories"], 1),

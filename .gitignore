@@ -1,4 +1,4 @@
-﻿# Build and binaries
+# Build and binaries
 *.exe
 *.o
 *.obj
@@ -38,3 +38,9 @@ Thumbs.db
 # Results logs and scratch
 *.log
 scratch/
+
+# Local database and secrets
+*.db
+*.db-*
+.env
+.env.*

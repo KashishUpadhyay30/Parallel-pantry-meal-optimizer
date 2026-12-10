@@ -34,6 +34,7 @@ export default function App() {
     required_dietary_tags: []
   });
 
+  const PUBLIC_DEMO = import.meta.env.VITE_PUBLIC_DEMO === "true";
   const API_BASE = import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8000' : '');
 
   const showToast = (msg, type = 'success') => {
@@ -107,6 +108,12 @@ export default function App() {
       } catch (err) {
         console.warn('Live backend offline, running client-side GA optimizer:', err);
       }
+    }
+
+    if (PUBLIC_DEMO) {
+      showToast("Native optimizer unavailable or busy. Please retry.", "error");
+      setIsOptimizing(false);
+      return;
     }
 
     // Client-side execution fallback
@@ -278,6 +285,7 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {PUBLIC_DEMO && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Public demo: shared sample pantry, temporary data, native C++ execution capped at 2 threads. Use fictional entries only. Recipe stock, nutrition and cost estimates are illustrative; verify ingredients and dietary suitability yourself. HPC charts show saved benchmark data, not cloud speed measurements.</div>}
         {activeTab === 'meals' && (
           <MealPlanView
             optimizationResult={optimizationResult}

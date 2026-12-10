@@ -75,6 +75,9 @@ def get_pantry():
 def add_pantry_item(item: PantryItemCreate):
     conn = get_db_connection()
     cursor = conn.cursor()
+    if os.getenv("PANTRY_PUBLIC_DEMO") == "1" and cursor.execute("SELECT COUNT(*) FROM pantry_items").fetchone()[0] >= 100:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Demo pantry is full. Remove an item or reset it.")
     expiry_date = item.expiry_date
     if not expiry_date:
         expiry_date = (datetime.now() + timedelta(days=item.days_to_expiry)).strftime("%Y-%m-%d")

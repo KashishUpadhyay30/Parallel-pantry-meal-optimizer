@@ -188,7 +188,7 @@ export default function NutritionalTargets({ config, setConfig, onRunOptimizer, 
               {/* 1. Optimization Speed */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  AI Optimization Speed
+                  Optimization mode
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
@@ -202,7 +202,7 @@ export default function NutritionalTargets({ config, setConfig, onRunOptimizer, 
                   >
                     <Zap className="w-4 h-4 text-emerald-600" />
                     <span>⚡ Ultra-Fast</span>
-                    <span className="text-[10px] text-slate-400 font-normal">~25 ms</span>
+                    <span className="text-[10px] text-slate-400 font-normal">Up to 2 threads in demo</span>
                   </button>
 
                   <button
@@ -216,7 +216,7 @@ export default function NutritionalTargets({ config, setConfig, onRunOptimizer, 
                   >
                     <Award className="w-4 h-4 text-indigo-600" />
                     <span>🚀 Max Parallel</span>
-                    <span className="text-[10px] text-slate-400 font-normal">~18 ms (8T)</span>
+                    <span className="text-[10px] text-slate-400 font-normal">Up to 2 threads in demo</span>
                   </button>
 
                   <button

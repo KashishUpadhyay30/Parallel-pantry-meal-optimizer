@@ -36,7 +36,7 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
         </div>
         <h3 className="text-xl font-bold text-slate-900">Personalized Zero-Waste Meal Plan Ready</h3>
         <p className="text-sm text-slate-500 max-w-md mt-2">
-          Click below to run the high-speed meal optimizer and generate 4 creative meals made entirely from your available pantry items.
+          Click below to run the high-speed meal optimizer and generate 4 creative meals based on your available pantry items.
         </p>
         <button
           onClick={onReoptimize}
@@ -87,13 +87,13 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-emerald-200 text-xs font-semibold mb-3 border border-white/10">
             <Zap className="w-3.5 h-3.5 text-emerald-300" />
-            <span>AI Multi-Core Optimization • {execution_time_ms.toFixed(1)} ms</span>
+            <span>{algorithm} • {num_threads}T • {execution_time_ms.toFixed(1)} ms</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-            Today's Zero-Waste Meal Schedule
+            Today's Pantry-Aware Meal Schedule
           </h2>
           <p className="text-emerald-100/90 text-sm mt-2 leading-relaxed">
-            100% prepared from your current pantry stock. Rescuing <strong className="text-white">{expiring_items_rescued_count} expiring perishable ingredients</strong> with ₹0 mandatory grocery purchases. Click on any meal to see step-by-step cooking instructions!
+            Suggested meals based on the pantry and optimization targets. Check ingredient availability, dietary suitability and costs before cooking.
           </p>
         </div>
 
@@ -108,12 +108,12 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
             <div className="text-xl sm:text-2xl font-black text-white font-mono mt-0.5">{expiring_items_rescued_count} <span className="text-xs font-normal text-emerald-200">items</span></div>
           </div>
           <div>
-            <div className="text-xs text-emerald-200 font-medium">Grocery Out-of-Pocket</div>
-            <div className="text-xl sm:text-2xl font-black text-emerald-300 font-mono mt-0.5">₹{costDisplay.toFixed(0)} <span className="text-xs font-normal text-emerald-200">(Pantry Sourced)</span></div>
+            <div className="text-xs text-emerald-200 font-medium">Grocery cost</div>
+            <div className="text-xl sm:text-2xl font-black text-emerald-300 font-mono mt-0.5">Not verified</div>
           </div>
           <div>
-            <div className="text-xs text-emerald-200 font-medium">C++ Core Speedup</div>
-            <div className="text-xl sm:text-2xl font-black text-emerald-300 font-mono mt-0.5">2.43x <span className="text-xs font-normal text-emerald-200">({num_threads}T Parallel)</span></div>
+            <div className="text-xs text-emerald-200 font-medium">Saved benchmark speedup</div>
+            <div className="text-xl sm:text-2xl font-black text-emerald-300 font-mono mt-0.5">2.43x <span className="text-xs font-normal text-emerald-200">(historical 4T test)</span></div>
           </div>
         </div>
       </div>
@@ -187,7 +187,7 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
                   {/* 100% Pantry Sourced Badge */}
                   <div className="absolute top-3.5 right-3.5 bg-emerald-600/90 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[11px] font-bold flex items-center gap-1 border border-emerald-400/40 shadow-xs">
                     <Leaf className="w-3 h-3 text-emerald-200" />
-                    <span>100% Pantry Stocked</span>
+                    <span>Pantry-aware suggestion</span>
                   </div>
 
                   {/* Cook time pill on Image */}
@@ -198,7 +198,7 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
 
                   <div className="absolute bottom-3 left-3.5">
                     <span className="text-white text-xs font-mono font-bold bg-black/60 px-2 py-0.5 rounded-md">
-                      ₹{mealCost.toFixed(0)} value
+                      Estimated recipe
                     </span>
                   </div>
                 </div>
@@ -257,19 +257,19 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
                             </span>
                           ))
                         ) : (
-                          <span className="text-xs text-slate-400 italic">Pantry ingredients ready</span>
+                          <span className="text-xs text-slate-400 italic">No confirmed pantry match</span>
                         )}
                       </div>
                     </div>
 
-                    {rec.optional_suggestions && rec.optional_suggestions.length > 0 && (
+                    {rec.missing_ingredients_to_buy && rec.missing_ingredients_to_buy.length > 0 && (
                       <div>
                         <div className="text-xs font-semibold text-slate-500 flex items-center gap-1.5 mb-1.5">
                           <PlusCircle className="w-3.5 h-3.5 text-slate-400" />
-                          <span>Optional Chef Garnishes:</span>
+                          <span>Additional ingredients needed (estimated):</span>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
-                          {rec.optional_suggestions.map((sug, i) => (
+                          {rec.missing_ingredients_to_buy.map((sug, i) => (
                             <span key={i} className="px-2.5 py-1 text-[11px] font-normal bg-slate-50 text-slate-600 border border-slate-200 rounded-lg italic">
                               {sug}
                             </span>
@@ -283,7 +283,7 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
 
               {/* Bottom Card Footer */}
               <div className="px-5 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-                <span>Ingredient Value: <strong className="text-slate-900 font-mono font-bold">₹{mealCost.toFixed(0)}</strong></span>
+                <span>Ingredient cost not verified</span>
                 <span className="text-emerald-700 font-bold flex items-center gap-1">
                   ✓ Click to View Recipe Steps
                 </span>
@@ -329,7 +329,7 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
                     <span>Prep: {selectedRecipe.prep_time_min} mins • Cook: {selectedRecipe.cook_time_min || 15} mins</span>
                   </span>
                   <span>•</span>
-                  <span>100% Sourced From Pantry</span>
+                  <span>Pantry-aware suggestion</span>
                 </div>
               </div>
             </div>
@@ -360,7 +360,7 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
               <div>
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2 mb-3">
                   <Utensils className="w-4 h-4 text-emerald-600" />
-                  <span>Required Ingredients (Ready in Pantry)</span>
+                  <span>Reported pantry ingredients — verify stock</span>
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {selectedRecipe.ingredients_used_from_pantry && selectedRecipe.ingredients_used_from_pantry.map((ing, i) => (
@@ -374,11 +374,11 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
                   ))}
                 </div>
 
-                {selectedRecipe.optional_suggestions && selectedRecipe.optional_suggestions.length > 0 && (
+                {selectedRecipe.missing_ingredients_to_buy && selectedRecipe.missing_ingredients_to_buy.length > 0 && (
                   <div className="mt-3">
-                    <span className="text-[11px] font-semibold text-slate-500 block mb-1">Optional Chef Add-ons:</span>
+                    <span className="text-[11px] font-semibold text-slate-500 block mb-1">Additional ingredients needed (estimated):</span>
                     <div className="flex flex-wrap gap-1.5">
-                      {selectedRecipe.optional_suggestions.map((sug, i) => (
+                      {selectedRecipe.missing_ingredients_to_buy.map((sug, i) => (
                         <span key={i} className="px-2.5 py-1 text-[11px] bg-slate-100 text-slate-600 rounded-lg italic">
                           {sug}
                         </span>
@@ -439,7 +439,7 @@ export default function MealPlanView({ optimizationResult, isOptimizing, onReopt
             {/* Modal Footer */}
             <div className="p-4 sm:p-6 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
               <div className="text-xs text-slate-500 font-medium">
-                Ingredient Value: <strong className="text-slate-800 font-mono">₹{selectedRecipe.estimated_cost_inr || selectedRecipe.estimated_cost_usd}</strong>
+                Ingredient cost not verified
               </div>
               <div className="flex gap-2">
                 <button

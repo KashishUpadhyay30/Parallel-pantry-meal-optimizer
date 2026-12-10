@@ -29,7 +29,7 @@ export default function HPCMetricsDashboard({ performanceData, onRefresh }) {
             <h2 className="text-xl font-bold text-slate-900">HPC Scalability & Benchmark Telemetry</h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Empirical experimental evaluation: Sequential Genetic Algorithm vs. OpenMP Coarse-Grained Island Model.
+            Saved benchmark dataset (not live cloud measurements): Sequential Genetic Algorithm vs. OpenMP Coarse-Grained Island Model.
           </p>
         </div>
 
