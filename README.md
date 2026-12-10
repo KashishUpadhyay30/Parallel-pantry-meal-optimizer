@@ -1,5 +1,13 @@
 # High-Performance Parallel Multi-Objective Optimization for Real-Time Pantry-Aware Meal Planning
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Render-46E3B7?style=for-the-badge)](https://parallel-pantry-meal-optimizer.onrender.com)
+
+## Live Demo
+
+**[Launch Parallel Pantry Meal Optimizer](https://parallel-pantry-meal-optimizer.onrender.com)**
+
+The application is deployed using Docker on Render, with a React frontend, FastAPI backend, SQLite database and native C++ optimization engine supporting OpenMP parallel execution.
+
 ## Cloud demo (Render)
 The Dockerfile builds React and both native C++ engines, then serves the React dashboard and FastAPI under a single origin (`/api`). Deploy as a Docker web service with repository root as context and `/api/health` as the health check. No API key is required.
 The public demo uses a shared sample SQLite pantry (temporary, not for personal data), at most two OpenMP threads, at most 100 individuals and 100 generations, and one concurrent optimization. The HPC charts show the repository’s saved benchmark dataset, not a cloud performance benchmark. Nutrition, cost and ingredient availability are illustrative; check ingredients and dietary suitability independently. The public demo does not silently substitute the browser simulation for a failed native optimization.
